@@ -1,0 +1,27 @@
+# Airflow / local runtime
+logs/*
+!logs/.gitkeep
+.env
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.venv/
+venv/
+*.egg-info/
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Pitch build artifacts (keep sources)
+pitch/__pycache__/
+
+# OS / temp
+*.tmp
+*.log
+.pytest_cache/
+.mypy_cache/
