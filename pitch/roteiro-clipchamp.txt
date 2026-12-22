@@ -1,113 +1,330 @@
-ROTEIRO — Trabalho Final Orquestração (Clipchamp / teleprompter)
-Autor: Adnan Christian | Matrícula: 1693571
-Duração alvo: 6–8 minutos (máx. 10)
-Tema: Arquitetura Medalhão Bronze → Silver → Gold com Apache Airflow
+ROTEIRO CLIPCHAMP — teleprompter
+Adnan Christian · matrícula 1693571
+Duração estimada: cerca de 8 a 9 minutos, já contando a demo.
 
-================================================================
-[0:00–0:40] ABERTURA
-================================================================
-Olá. Meu nome é Adnan Christian, matrícula 1693571.
-Este é o trabalho final de Orquestração de Workflow.
+O que está entre colchetes é dica de tela. Não leia em voz alta.
+Cole uma parte de cada vez. Limite usado: 1200 caracteres por parte.
 
-O tema escolhido é a Arquitetura Medalhão — Bronze, Silver e Gold —
-implementada com Apache Airflow e PostgreSQL, em um domínio de analytics de e-commerce.
+============================================================
+PARTE 1 de 6
+============================================================
+[Slide 1 — abertura]
 
-A ideia é simples: transformar dados brutos de catálogo e carrinhos
-em indicadores de negócio confiáveis, com agendamento, retries, idempotência
-e observabilidade na interface do Airflow.
+Olá. Meu nome é Adnan Christian,
+matrícula 1693571.
 
-================================================================
-[0:40–2:00] PROBLEMA E MOTIVAÇÃO
-================================================================
-Em e-commerce, o time precisa saber todos os dias:
-quantos produtos existem por categoria, qual a faixa de preço,
-e qual a receita estimada a partir dos carrinhos.
+Este é o meu trabalho final
+de Orquestração de Workflow.
 
-Sem orquestração, isso vira script isolado ou cron frágil:
-falha silenciosa, dados duplicados ao reprocessar, e pouca visibilidade.
+Eu escolhi a arquitetura medalhão:
+bronze, silver e gold.
 
-O Medalhão resolve a governança em camadas:
-Bronze guarda o bruto; Silver limpa e tipa; Gold entrega o KPI pronto para consumo.
+O pipeline usa Apache Airflow
+e PostgreSQL,
+num caso de analytics de e-commerce.
 
-Escolhi Airflow porque ele já traz schedule, retries, UI, connections e pools —
-exatamente o que o enunciado pede para demonstrar orquestração de verdade.
+A ideia é pegar catálogo e carrinhos
+e transformar isso
+em indicador de negócio,
+todo dia,
+sem depender de alguém
+rodar script na mão.
 
-================================================================
-[2:00–3:30] ARQUITETURA (mostrar slide)
-================================================================
-A fonte é a FakeStore API — produtos e carrinhos públicos.
-Se a API estiver offline, o pipeline usa um seed local em JSON.
-Assim a demo funciona mesmo sem internet.
+Eu fiz o trabalho sozinho.
+Por isso preferi um pipeline
+menor e bem fechado,
+em vez de várias fontes
+pela metade.
 
-O fluxo do DAG medallion_ecommerce_pipeline é:
+[Slide 2 — problema]
 
-Um — Bronze: ingere o JSON bruto e grava em bronze.products_raw e bronze.carts_raw,
-registrando se veio da API ou do seed.
+O problema é bem concreto.
+O time precisa saber,
+todo dia,
+quantos produtos tem por categoria,
+qual a faixa de preço
+e qual a receita estimada
+a partir dos carrinhos.
 
-Dois — Silver: normaliza produtos e itens de carrinho em tabelas tipadas,
-com chave por data lógica.
+Isso parece simples,
+mas no dia a dia vira rotina frágil.
 
-Três — Gold: calcula métricas por categoria e KPIs diários —
-total de produtos, carrinhos, unidades e receita estimada —
-com UPSERT. Ou seja: rodar de novo o mesmo dia não duplica linhas.
+Se fica num cron solto,
+a falha passa batida,
+o reprocessamento duplica dado
+e ninguém sabe o que rodou,
+o que atrasou
+ou o que precisa rodar de novo.
 
-Tudo sobe com Docker Compose: Postgres, webserver, scheduler e bootstrap
-que cria a connection e o pool automaticamente.
+Também não dá para misturar
+o JSON bruto
+com o número que vai para o painel.
+Sem camada,
+qualquer correção
+vira risco de sujeira no KPI.
 
-================================================================
-[3:30–7:00] DEMO EM TELA (gravar desktop)
-================================================================
->>> COMEÇAR GRAVAÇÃO DA TELA AQUI <<<
+============================================================
+PARTE 2 de 6
+============================================================
+[Slide 3 — solução]
 
-Passo 1 — Abrir o terminal na pasta do projeto:
-  cd %USERPROFILE%\Documents\trabalho-final-orquestracao
+Por isso eu separei o dado em camadas.
+Bronze guarda o bruto.
+Silver limpa e tipa.
+Gold entrega o número pronto
+para consumo.
 
-Passo 2 — Subir a stack (se ainda não estiver no ar):
-  docker compose up --build -d
-  Mostrar docker compose ps até webserver e scheduler healthy.
+O Airflow entra para orquestrar
+essa passagem.
+Ele não é só um agendador.
+Ele segura a ordem das tasks,
+repete quando falha
+e deixa o histórico visível.
 
-Passo 3 — Abrir o navegador em http://localhost:8088
-  (porta 8088 no host; 8080 interno do container — evita conflito com k3d)
-  Login: airflow / airflow
-  Abrir o DAG medallion_ecommerce_pipeline.
-  Mostrar o Graph: grupos bronze, silver e gold.
-  Destacar schedule diário e tags medallion.
+[Slide 4 — arquitetura]
 
-Passo 4 — Trigger DAG (botão Play) ou no terminal:
-  docker compose exec airflow-scheduler airflow dags trigger medallion_ecommerce_pipeline
+A fonte é a FakeStore API,
+com produtos e carrinhos públicos.
 
-Passo 5 — Acompanhar na Grid View até sucesso (verde).
-  Abrir o log de ingest_products_bronze e apontar source_mode api ou seed.
+Se a API cair,
+o pipeline lê um seed local em JSON.
+Assim a demo funciona
+mesmo sem internet,
+e o dado continua rastreável.
 
-Passo 6 — Consultar Gold no Postgres:
-  docker compose exec postgres psql -U airflow -d medallion_analytics -c "SELECT * FROM gold.daily_kpis;"
-  docker compose exec postgres psql -U airflow -d medallion_analytics -c "SELECT category, product_count, avg_price, units_sold, estimated_revenue FROM gold.category_metrics ORDER BY category;"
+O DAG se chama
+medallion ecommerce pipeline.
 
-Passo 7 — IDEMPOTÊNCIA: trigger de novo o mesmo DAG.
-  Rodar novamente o SELECT em gold.daily_kpis.
-  Mostrar que continua UMA linha por execution_date — loaded_at atualiza, contagem não dobra.
+Ele roda todo dia às 7 da manhã,
+no horário de São Paulo.
+Eu deixei catchup desligado,
+para não disparar um backfill
+sem querer na primeira subida.
 
->>> FIM DA GRAVAÇÃO DA TELA <<<
+Na bronze eu gravo o JSON
+e marco se veio da API
+ou do seed.
 
-================================================================
-[7:00–8:00] DECISÕES E ENCERRAMENTO
-================================================================
-Resumindo as decisões técnicas:
-Docker Compose para reprodutibilidade;
-LocalExecutor para entrega individual enxuta;
-schemas Postgres para separar as camadas;
-UPSERT para idempotência;
-e fallback seed para resiliência offline.
+Na silver eu normalizo produto
+e item de carrinho,
+com chave pela data lógica.
+Preço vira número,
+categoria fica padronizada
+e item sem quantidade sai fora.
 
-Com isso, o pipeline demonstra schedule, retries, tasks modulares,
-persistência e observabilidade na UI do Airflow.
+Na gold eu calculo métrica por categoria
+e o KPI do dia:
+produto, carrinho, unidade
+e receita estimada.
 
-Obrigado. Código e documentação estão no repositório GitHub e no README em português.
+A gold usa upsert.
+Rodar de novo no mesmo dia
+não duplica linha.
 
-================================================================
-NOTAS PARA EDIÇÃO NO CLIPCHAMP
-================================================================
-- Usar este texto no painel de teleprompter / script.
-- Cortar silêncios longos no docker compose build (acelerar 2x se necessário).
-- Manter legendas curtas: BRONZE / SILVER / GOLD nos momentos-chave.
-- Não precisa narrar cada linha de log — destacar só source_mode e o SELECT gold.
+============================================================
+PARTE 3 de 6
+============================================================
+[Slide 5 — requisitos]
+
+Eu quis mostrar o que esse pipeline
+precisa ter no dia a dia.
+
+Tem agendamento.
+Tem retry com backoff
+na ingestão da bronze:
+três tentativas,
+esperando um pouco mais
+a cada falha.
+
+Tem callback de ciclo de vida.
+Se a task falha, tenta de novo
+ou termina com sucesso,
+fica um alerta no log.
+
+Tem idempotência.
+As tasks são modulares,
+em grupos bronze, silver e gold.
+O resultado fica no Postgres.
+E o estado da execução
+aparece na interface do Airflow.
+
+Também usei um pool,
+o medallion pool,
+com três slots,
+para não soltar task demais
+ao mesmo tempo.
+
+[Slide 6 — demo]
+
+Tudo sobe com Docker Compose:
+Postgres, webserver, scheduler
+e um bootstrap
+que cria a connection e o pool.
+
+Não vou rebuildar agora,
+porque a stack já está pronta
+e o vídeo precisa caber no tempo.
+
+[Trocar para o terminal do projeto]
+
+Vou só mostrar o compose ps,
+com webserver, scheduler
+e Postgres saudáveis.
+
+[Terminal: docker compose ps]
+
+Agora a interface do Airflow,
+na porta 8088,
+já logada com o usuário airflow.
+
+============================================================
+PARTE 4 de 6
+============================================================
+[Navegador: Grid do DAG medallion_ecommerce_pipeline]
+
+Este é o DAG.
+O schedule aparece aqui:
+todo dia às 7.
+
+Já existem execuções verdes
+dos dias anteriores.
+Isso mostra que o agendamento
+não ficou só no papel.
+
+[Abrir a visão Graph]
+
+No grafo dá para ver o fluxo.
+Primeiro a bronze,
+com produtos e carrinhos,
+em paralelo.
+Depois a silver,
+também em duas tasks.
+Por último a gold:
+primeiro a métrica por categoria,
+depois o KPI do dia.
+
+[Voltar para a Grid e clicar em Trigger DAG]
+
+Vou disparar uma execução agora,
+para vocês verem o pipeline rodando
+de ponta a ponta.
+
+[Esperar a Grid ficar verde. Isso leva uns 30 segundos.]
+
+Enquanto roda,
+dá para acompanhar cada task
+ficando verde.
+
+Quando termina,
+eu abro o log da ingestão de produtos
+e mostro o source mode.
+Se aparecer api,
+veio da FakeStore.
+Se aparecer seed,
+caiu no arquivo local.
+
+Esse detalhe importa,
+porque a resiliência
+não pode ser só discurso.
+Tem que aparecer na execução.
+
+============================================================
+PARTE 5 de 6
+============================================================
+[Terminal: consulta da gold]
+
+Agora eu consulto a gold no Postgres.
+Aqui é o destino final do pipeline.
+
+[Rodar: docker compose exec postgres psql -U airflow -d medallion_analytics -c "SELECT execution_date, total_products, total_carts, estimated_revenue, source_mode, loaded_at FROM gold.daily_kpis ORDER BY execution_date;"]
+
+Aqui está o KPI do dia:
+total de produtos,
+carrinhos,
+receita estimada
+e o modo da fonte.
+
+Pode aparecer mais de uma data,
+porque já rodei o pipeline
+em dias diferentes.
+O que não pode
+é a mesma data duplicar.
+
+[Rodar: docker compose exec postgres psql -U airflow -d medallion_analytics -c "SELECT execution_date, COUNT(*) FROM gold.daily_kpis GROUP BY execution_date ORDER BY execution_date;"]
+
+Guardo essa contagem.
+Hoje tem que continuar
+com uma linha só.
+
+[Navegador: Trigger DAG de novo e esperar ficar verde]
+
+Disparo o mesmo DAG outra vez.
+A data lógica continua sendo hoje,
+então a gold tem que atualizar,
+não criar outra linha.
+
+[Terminal: repetir o SELECT de contagem]
+
+Olha: a contagem por data
+continua a mesma.
+O loaded at muda.
+A linha não dobra.
+
+Isso é a idempotência
+que eu queria garantir.
+Reprocessar o dia
+corrige o número,
+sem inflar o painel.
+
+============================================================
+PARTE 6 de 6
+============================================================
+[Slide 7 — decisões técnicas]
+
+Para fechar, as decisões principais.
+
+Escolhi Airflow
+porque o caso é um lote diário
+com schedule, retry, pool
+e uma interface
+para acompanhar a execução.
+O ritmo aqui é diário,
+então o Airflow encaixa bem.
+
+O LocalExecutor basta
+para um trabalho individual
+numa máquina só.
+Não precisei de Celery nem Redis
+só para demonstrar orquestração.
+
+Separei os schemas bronze, silver e gold
+do banco de metadados do Airflow.
+Assim o dado analítico
+não se mistura com o orquestrador.
+
+A idempotência ficou
+em chave única
+e insert on conflict.
+Reprocessar o dia
+atualiza a métrica.
+
+E o seed local
+segura a demo
+quando a API falha.
+Não é um mock escondido:
+o log mostra se a carga
+veio da API ou do arquivo.
+
+[Slide 8 — encerramento]
+
+Com isso eu cubro
+o problema do painel diário,
+a arquitetura em camadas,
+a demo rodando
+e o motivo de cada escolha.
+
+O código e o README
+estão no repositório público
+no GitHub.
+
+Obrigado.

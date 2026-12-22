@@ -176,7 +176,8 @@ trabalho-final-orquestracao/
 Arquivos em `pitch/`:
 
 - `apresentacao-medallion.pptx` — slides curtos
-- `roteiro-clipchamp.txt` — teleprompter 5–10 min com trecho de demo em tela
+- `roteiro-clipchamp.txt` — teleprompter em 6 partes, para colar uma de cada vez
+- `como-gravar.md` — ordem das telas e rolagem automática do Clipchamp
 
 Roteiro de demo sugerido: `docker compose up` → UI http://localhost:8088 → trigger DAG → consulta `gold.daily_kpis`.
 
