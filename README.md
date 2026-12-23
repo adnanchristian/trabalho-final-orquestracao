@@ -5,7 +5,6 @@
 | Item | Valor |
 |------|--------|
 | Autor | Adnan Christian |
-| Matrícula | 1693571 |
 | Tema | 4.2 Arquitetura Medalhão |
 | Orquestrador | Apache Airflow 2.9.3 |
 | Domínio | Analytics e-commerce (FakeStore API + seed offline) |
