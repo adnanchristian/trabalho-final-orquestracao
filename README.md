@@ -15,6 +15,14 @@
 
 ---
 
+## Vídeo e acesso
+
+O vídeo está não listado no YouTube e abre por este link: https://youtu.be/tloejCQcEZo
+
+A UI local é http://localhost:8088 com usuário `airflow` e senha `airflow`, depois de `docker compose up -d`.
+
+---
+
 ## 1. Problema
 
 Times de e-commerce precisam de um panorama diário confiável do catálogo e das vendas estimadas (carrinhos). Scripts manuais ou cron soltos falham em:
